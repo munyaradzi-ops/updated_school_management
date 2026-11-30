@@ -29,6 +29,7 @@ ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
 
 CSRF_TRUSTED_ORIGINS = [
     'https://web-production-a0fb5.up.railway.app',
+    'https://updatedschoolmanagement-production.up.railway.app'
 ]
 
 
