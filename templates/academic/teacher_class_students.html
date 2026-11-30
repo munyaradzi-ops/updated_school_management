@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Class Students - {{ subject.classroom.name }}{% endblock %}
+
+{% block content %}
+{% include 'academic/_subject_switcher.html' with target_url='academic:teacher_class_students' %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">{{ subject.classroom.name }} — Student Roster</h1>
+            <p class="text-gray-500 mt-1">Subject: <strong>{{ subject.name }}</strong> ({{ subject.code }})</p>
+        </div>
+        <a href="{% url 'teacher_dashboard' %}" class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-bold text-sm hover:bg-gray-50 transition">
+            ↩️ Back to Courses
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-100/50 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">
+                        <th class="p-4">Roll No</th>
+                        <th class="p-4">Student Name</th>
+                        <th class="p-4">Username</th>
+                        <th class="p-4">Date Enrolled</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for enr in enrollments %}
+                        <tr class="hover:bg-gray-50/50 transition">
+                            <td class="p-4 font-mono text-xs font-bold text-gray-500">#{{ enr.student.roll_number }}</td>
+                            <td class="p-4 font-bold text-slate-900">{{ enr.student.user.get_full_name|default:enr.student.user.username }}</td>
+                            <td class="p-4 text-gray-500">@{{ enr.student.user.username }}</td>
+                            <td class="p-4 text-xs text-gray-500">{{ enr.date_enrolled }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="p-8 text-center text-gray-400 italic">No students enrolled in this class yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Noticeboard - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">School & Classroom Noticeboard</h1>
+            <p class="text-gray-500 mt-1">Post updates to your classes or review school-wide bulletins.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            {% for subject in subjects %}
+                <a href="{% url 'academic:post_announcement' subject.id %}" class="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 shadow-sm transition">
+                    📣 Post to {{ subject.classroom.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="space-y-4">
+        {% for note in announcements %}
+            <div class="p-6 bg-white rounded-xl border border-gray-200 shadow-sm relative">
+                <span class="text-xs text-gray-400 font-medium absolute top-6 right-6">{{ note.date_posted|date:"d M Y" }}</span>
+                <h3 class="text-lg font-bold text-slate-900">📌 {{ note.title }}</h3>
+                <p class="text-sm text-gray-600 mt-2 leading-relaxed">{{ note.content }}</p>
+                <p class="text-xs text-gray-400 mt-4 font-medium">Posted by {{ note.author.get_full_name|default:note.author.username }}</p>
+            </div>
+        {% empty %}
+            <div class="p-10 bg-white rounded-xl border border-gray-200 text-center text-gray-400 italic">
+                No announcements posted yet.
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

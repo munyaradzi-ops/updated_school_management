@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Logs & Reports - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">Activity Logs & Data Reports</h1>
+        <p class="text-gray-500 mt-1">Export institutional spreadsheets and monitor daily classroom attendance records.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <a href="{% url 'report_students' %}" class="flex items-center justify-between p-6 rounded-xl border border-emerald-200 bg-white text-emerald-900 font-bold text-sm hover:bg-emerald-50 shadow-sm transition">
+            <span>📥 Download Complete Student Directory</span>
+            <span class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded font-mono">.CSV</span>
+        </a>
+        <a href="{% url 'report_balances' %}" class="flex items-center justify-between p-6 rounded-xl border border-purple-200 bg-white text-purple-900 font-bold text-sm hover:bg-purple-50 shadow-sm transition">
+            <span>📥 Download Outstanding Fee Balances</span>
+            <span class="text-xs bg-purple-600 text-white px-2.5 py-1 rounded font-mono">.CSV</span>
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+            <h3 class="text-base font-bold text-slate-800">📝 Recent Attendance Activity</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-100/50 text-xs font-bold text-gray-500 uppercase border-b border-gray-200 tracking-wider">
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Student</th>
+                        <th class="p-4">Subject</th>
+                        <th class="p-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for log in recent_attendance %}
+                        <tr class="hover:bg-gray-50/50 transition">
+                            <td class="p-4 text-xs text-gray-500">{{ log.date }}</td>
+                            <td class="p-4 font-bold text-slate-900">{{ log.student.user.get_full_name|default:log.student.user.username }}</td>
+                            <td class="p-4 text-gray-600">{{ log.subject.name }}</td>
+                            <td class="p-4">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded {% if log.status == 'Present' %}bg-emerald-100 text-emerald-800{% elif log.status == 'Absent' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                                    {{ log.status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="p-6 text-center text-gray-400 italic">No attendance records logged yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

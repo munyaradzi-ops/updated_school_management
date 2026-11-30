@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Announcements - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">School Noticeboard</h1>
+            <p class="text-gray-500 mt-1">Broadcast school-wide announcements and manage active notices.</p>
+        </div>
+        <a href="{% url 'admin_post_announcement' %}" class="px-4 py-2.5 rounded-lg bg-amber-500 text-white font-bold text-sm hover:bg-amber-600 shadow-sm transition">
+            📣 Broadcast Global Notice
+        </a>
+    </div>
+
+    <div class="space-y-4">
+        {% for note in announcements %}
+            <div class="p-6 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-lg font-bold text-slate-900">📌 {{ note.title }}</h3>
+                        <span class="px-2 py-0.5 text-xs font-bold rounded {% if note.target_classroom %}bg-indigo-50 text-indigo-700 border border-indigo-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+                            {% if note.target_classroom %}{{ note.target_classroom.name }}{% else %}All School{% endif %}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-600 leading-relaxed">{{ note.content }}</p>
+                    <p class="text-xs text-gray-400 font-medium pt-1">
+                        Posted on {{ note.date_posted|date:"d M Y, H:i" }} by {{ note.author.get_full_name|default:note.author.username }}
+                    </p>
+                </div>
+
+                <form method="post" action="{% url 'admin_delete_announcement' note.id %}" onsubmit="return confirm('Delete this announcement?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                        🗑️ Delete
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            <div class="p-10 bg-white rounded-xl border border-gray-200 text-center text-gray-400 italic">
+                No announcements posted yet.
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

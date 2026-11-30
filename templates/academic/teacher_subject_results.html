@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Term Results - {{ subject.name }}{% endblock %}
+
+{% block content %}
+{% include 'academic/_subject_switcher.html' with target_url='academic:teacher_subject_results' %}
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">{{ subject.name }} — Term Results</h1>
+            <p class="text-gray-500 mt-1">Class: <strong>{{ subject.classroom.name }}</strong></p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'academic:create_assessment' subject.id %}" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition">
+                ➕ Add Assessment
+            </a>
+            <a href="{% url 'teacher_dashboard' %}" class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 font-bold text-xs hover:bg-gray-50 transition">
+                ↩️ Back
+            </a>
+        </div>
+    </div>
+
+    <!-- TERM FILTER BAR -->
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <form method="get" class="flex items-center gap-3">
+            <label class="text-xs font-bold uppercase text-gray-500">Select Term:</label>
+            <select name="term_id" class="px-4 py-2 rounded-lg border border-gray-200 text-sm bg-white">
+                {% for t in terms %}
+                    <option value="{{ t.id }}" {% if selected_term and t.id == selected_term.id %}selected{% endif %}>
+                        {{ t.name }} ({{ t.year }})
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-bold text-xs hover:bg-slate-700 transition">
+                View Term Results
+            </button>
+        </form>
+        <span class="text-xs font-bold text-indigo-600">
+            Showing: {% if selected_term %}{{ selected_term.name }} ({{ selected_term.year }}){% else %}All Terms{% endif %}
+        </span>
+    </div>
+
+    <!-- RESULTS MATRIX TABLE -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-100/50 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">
+                        <th class="p-4">Roll No</th>
+                        <th class="p-4">Student Name</th>
+                        {% for a in assessments %}
+                            <th class="p-4">
+                                {{ a.name }}
+                                <span class="block text-[10px] text-gray-400">/{{ a.max_marks }} • <a href="{% url 'academic:enter_marks' a.id %}" class="text-indigo-600 hover:underline">Edit Marks</a></span>
+                            </th>
+                        {% endfor %}
+                        <th class="p-4">Term Average</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for row in student_rows %}
+                        <tr class="hover:bg-gray-50/50 transition">
+                            <td class="p-4 font-mono text-xs font-bold text-gray-500">#{{ row.student.roll_number }}</td>
+                            <td class="p-4 font-bold text-slate-900">{{ row.student.user.get_full_name|default:row.student.user.username }}</td>
+                            {% for item in row.scores %}
+                                <td class="p-4 font-medium text-gray-700">
+                                    {% if item.mark != None %}{{ item.mark }}{% else %}<span class="text-gray-400">—</span>{% endif %}
+                                </td>
+                            {% endfor %}
+                            <td class="p-4 font-black text-indigo-600">
+                                {% if row.percentage != None %}{{ row.percentage }}%{% else %}—{% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="10" class="p-8 text-center text-gray-400 italic">No students enrolled in this class.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -2,7 +2,10 @@
 <html>
 <head>
     <title>Post Announcement - {{ subject.classroom.name }}</title>
+   
+
 </head>
+ {% include 'academic/_subject_switcher.html' with target_url='academic:post_announcement' %}
 <body style="font-family: Arial, sans-serif; margin: 40px; max-width: 600px;">
 
     <h2>📣 Broadcast New Classroom Announcement</h2>

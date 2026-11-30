@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Finance & Billing - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">Finance & Fee Management</h1>
+            <p class="text-gray-500 mt-1">Issue term invoices, run batch billing, and collect student tuition payments.</p>
+        </div>
+      <div class="flex gap-3">
+    <a href="{% url 'academic:admin_create_fee_structure' %}" class="px-4 py-2.5 rounded-lg bg-slate-800 text-white font-bold text-sm hover:bg-slate-700 shadow-sm transition">
+        📋 Set Fee Structure
+    </a>
+    <a href="{% url 'academic:generate_term_billing' %}" class="px-4 py-2.5 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm transition">
+        ⚙️ Run Batch Billing
+    </a>
+    <a href="{% url 'academic:admin_create_invoice' %}" class="px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition">
+        ➕ Single Invoice
+    </a>
+</div>
+
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+            <h3 class="text-base font-bold text-slate-800">💳 Institutional Financial Ledger</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-100/50 text-xs font-bold text-gray-500 uppercase border-b border-gray-200 tracking-wider">
+                        <th class="p-4">Student</th>
+                        <th class="p-4">Term</th>
+                        <th class="p-4">Description</th>
+                        <th class="p-4">Balance Owed</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for invoice in all_invoices %}
+                        <tr class="hover:bg-gray-50/50 transition">
+                            <td class="p-4 font-bold text-slate-900">{{ invoice.student.user.get_full_name|default:invoice.student.user.username }}</td>
+                            <td class="p-4 text-xs text-gray-500">{{ invoice.term|default:"General" }}</td>
+                            <td class="p-4 text-gray-600">{{ invoice.title }}</td>
+                            <td class="p-4 font-bold {% if invoice.balance_outstanding > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                                ${{ invoice.balance_outstanding }}
+                            </td>
+                            <td class="p-4">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded {% if invoice.status == 'Paid' %}bg-emerald-100 text-emerald-800{% elif invoice.status == 'Partially_Paid' %}bg-amber-100 text-amber-800{% else %}bg-rose-100 text-rose-800{% endif %}">
+                                    {{ invoice.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-right">
+                                {% if invoice.status != 'Paid' %}
+                                    <a href="{% url 'academic:admin_record_payment' invoice.id %}" class="inline-block bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+                                        💸 Collect Payment
+                                    </a>
+                                {% else %}
+                                    <span class="text-xs text-gray-400 font-semibold italic">Paid</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="p-6 text-center text-gray-400 italic">No invoices found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

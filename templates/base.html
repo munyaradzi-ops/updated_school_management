@@ -1,13 +1,13 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}School Management System{% endblock %}</title>
-    <!-- Tailwind Engine CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://jsdelivr.net"></script>
-     <script src="https://cloudflare.com"></script>
+    <title>{% block title %}Nyamauru High School{% endblock %}</title>
+     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="{% static 'chartist.min.css' %}">
+    <script src="{% static 'chart.umd.js' %}"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased">
 
@@ -29,10 +29,57 @@
                     </span>
                 </div>
 
-                <nav class="space-y-1">
-                    <a href="{% url 'dashboard_home' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md bg-slate-800 text-white font-medium transition">
-                        <span>📊</span> <span>Dashboard</span>
-                    </a>
+                <!-- ROLE-BASED NAVIGATION MENU -->
+                <nav class="space-y-2">
+                   {% if request.user.role == 'admin' or request.user.is_superuser %}
+    <a href="{% url 'admin_dashboard' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>📊</span> <span>Overview & Charts</span>
+    </a>
+    <a href="{% url 'admin_teachers' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>👩‍🏫</span> <span>Teachers</span>
+    </a>
+     <a href="{% url 'admin_students' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+    <span>🎓</span> <span>Students</span>
+</a>
+    <a href="{% url 'admin_enrollment' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>👥</span> <span>Enrollment</span>
+    </a>
+    <a href="{% url 'admin_finance' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>💳</span> <span>Finance & Billing</span>
+    </a>
+    <a href="{% url 'admin_announcements' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>📣</span> <span>Announcements</span>
+    </a>
+    <a href="{% url 'admin_reports' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+        <span>📥</span> <span>Logs & Reports</span>
+    </a>
+    <a href="{% url 'academic:admin_resources' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+    <span>📦</span> <span>Resources</span>
+</a>
+
+   
+
+
+
+
+                    {% elif request.user.role == 'student' %}
+                        <a href="{% url 'student_dashboard' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+                            <span>🏠</span> <span>Overview & Notices</span>
+                        </a>
+                        <a href="{% url 'student_grades' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+                            <span>📊</span> <span>Grades Transcript</span>
+                        </a>
+                        <a href="{% url 'student_fees' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+                            <span>💳</span> <span>Fee Statement</span>
+                        </a>
+                    {% elif request.user.role == 'teacher' %}
+                        <a href="{% url 'teacher_dashboard' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+                            <span>📚</span> <span>My Courses</span>
+                        </a>
+                        <a href="{% url 'teacher_notices' %}" class="flex items-center space-x-3 px-3 py-2.5 rounded-md hover:bg-slate-800 text-slate-200 font-medium transition">
+                            <span>🔔</span> <span>Noticeboard</span>
+                        </a>
+                    {% endif %}
                 </nav>
             </div>
 
@@ -45,18 +92,16 @@
 
         <!-- MAIN WINDOW CANVAS -->
         <main class="flex-1 p-6 md:p-10 overflow-y-auto">
-            <!-- TOAST BANNER INTERCEPT MESSAGES -->
             {% if messages %}
                 <div class="mb-6 space-y-2">
                     {% for msg in messages %}
-                        <div class="p-4 rounded-lg border {% if msg.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% else %}bg-amber-50 border-amber-200 text-amber-800{% endif %} flex items-center space-x-2 shadow-sm animate-fade-in">
+                        <div class="p-4 rounded-lg border {% if msg.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% else %}bg-amber-50 border-amber-200 text-amber-800{% endif %} flex items-center space-x-2 shadow-sm">
                             <span>✨</span> <p class="text-sm font-medium">{{ msg }}</p>
                         </div>
                     {% endfor %}
                 </div>
             {% endif %}
 
-            <!-- CONTAINER EXPANSION CONTENT OVERRIDE -->
             {% block content %}{% endblock %}
         </main>
     </div>

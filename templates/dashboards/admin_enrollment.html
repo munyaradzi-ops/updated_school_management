@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Enrollment - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- CORE ACTION PANELS SPLIT LAYOUT -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- LEFT PANELS COLUMN: OPERATIONS BOX (2 COLS WIDE) -->
+        <div class="lg:col-span-2 space-y-8">
+            
+            <!-- QUICK ACTIONS CONTROL PANEL CONTAINER -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">⚡ Administration Quick Shortcuts</h3>
+                <p class="text-sm text-gray-400 mb-6">Manage underlying database entries seamlessly:</p>
+                
+                <div class="flex flex-wrap gap-3">
+                    <a href="{% url 'admin_post_announcement' %}" class="px-4 py-2.5 rounded-lg bg-amber-500 text-white font-bold text-sm hover:bg-amber-600 shadow-sm transition">
+                        📣 Broadcast Global Notice
+                    </a>
+                    <a href="{% url 'academic:admin_register_user' %}" class="px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition">
+                        ➕ Register New User
+                    </a>
+                    <a href="{% url 'academic:admin_create_classroom' %}" class="px-4 py-2.5 rounded-lg bg-slate-800 text-white font-bold text-sm hover:bg-slate-700 shadow-sm transition">
+                        ➕ Create Classroom
+                    </a>
+                    <a href="{% url 'academic:admin_create_subject' %}" class="px-4 py-2.5 rounded-lg bg-slate-800 text-white font-bold text-sm hover:bg-slate-700 shadow-sm transition">
+                        ➕ Assign Subject
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}

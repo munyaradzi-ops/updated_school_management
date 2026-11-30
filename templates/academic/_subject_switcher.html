@@ -1,0 +1,16 @@
+{% if all_subjects|length > 1 %}
+<div class="bg-slate-900 text-white p-4 rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div class="flex items-center space-x-2">
+        <span class="text-lg">🔄</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Switch Class / Subject:</span>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        {% for s in all_subjects %}
+            <a href="{% url target_url s.id %}"
+               class="px-3 py-1.5 rounded-lg text-xs font-bold transition {% if s.id == subject.id %}bg-indigo-600 text-white shadow-sm{% else %}bg-slate-800 text-slate-300 hover:bg-slate-700{% endif %}">
+                {{ s.name }} ({{ s.classroom.name }})
+            </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

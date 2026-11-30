@@ -96,6 +96,9 @@ DATABASES = {
 AUTH_USER_MODEL = 'users.User'
 
 LOGIN_URL = 'login'
+# Tell Django where to send users automatically right after they log in
+LOGIN_REDIRECT_URL = 'dashboard_home'
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -116,12 +119,15 @@ USE_I18N = True
 USE_TZ = True
 
 
-# --- ASSET COMPILATION LAYERS (STATIC FILES) ---
-
 STATIC_URL = 'static/'
-
-# Local path where asset maps compile during build operations
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+    BASE_DIR / 'users' / 'static',
+]
+
+
 
 # Configures optimized asset minification and runtime lookup storage layers
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'

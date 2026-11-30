@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Students Directory - Nyamauru High School{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <!-- HEADER -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">Students Directory & Class Manager</h1>
+            <p class="text-gray-500 mt-1">Filter students by class, inspect their subjects and teachers, or bulk-promote grades.</p>
+        </div>
+        <a href="{% url 'academic:admin_register_user' %}" class="px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition">
+            ➕ Register Student
+        </a>
+    </div>
+
+    <!-- FILTER BAR (GET REQUEST) -->
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <form method="get" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <label class="text-xs font-bold uppercase text-gray-500 tracking-wider">Filter by Grade / Class:</label>
+            <select name="class_filter" class="px-4 py-2 rounded-lg border border-gray-200 text-sm bg-white">
+                <option value="">All Classes & Grades</option>
+                {% for c in classrooms %}
+                    <option value="{{ c.name }}" {% if class_filter == c.name %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-bold text-xs hover:bg-slate-700 transition">
+                🔍 Apply Filter
+            </button>
+            {% if class_filter %}
+                <a href="{% url 'admin_students' %}" class="text-xs font-bold text-rose-600 hover:underline">Clear Filter</a>
+            {% endif %}
+        </form>
+        <span class="text-xs font-bold text-gray-400">Showing {{ student_list|length }} student(s)</span>
+    </div>
+
+    <!-- BULK UPDATE FORM & TABLE (POST REQUEST) -->
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+
+        <!-- BULK ACTION CONTROL BAR -->
+        <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-2">
+                <span class="text-lg">⚡</span>
+                <span class="text-sm font-bold text-indigo-900">Bulk Grade / Class Promotion:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <select name="target_classroom" required class="px-4 py-2 rounded-lg border border-indigo-200 text-sm bg-white">
+                    <option value="">-- Select New Target Class --</option>
+                    {% for c in classrooms %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
+                    🔄 Move Selected Students
+                </button>
+            </div>
+        </div>
+
+        <!-- STUDENTS TABLE -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-gray-100/50 text-xs font-bold text-gray-500 uppercase border-b border-gray-200 tracking-wider">
+                            <th class="p-4 w-10">
+                                <input type="checkbox" id="selectAll" class="h-4 w-4 rounded border-gray-300 cursor-pointer">
+                            </th>
+                            <th class="p-4">Roll No</th>
+                            <th class="p-4">Student Name</th>
+                            <th class="p-4">Current Class</th>
+                            <th class="p-4">Subjects & Assigned Teachers</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for item in student_list %}
+                            <tr class="hover:bg-gray-50/50 transition">
+                                <td class="p-4">
+                                    <input type="checkbox" name="student_ids" value="{{ item.profile.user.id }}" class="student-checkbox h-4 w-4 rounded border-gray-300 cursor-pointer">
+                                </td>
+                                <td class="p-4 font-mono text-xs font-bold text-gray-500">#{{ item.profile.roll_number }}</td>
+                                <td class="p-4 font-bold text-slate-900">
+                                    {{ item.profile.user.get_full_name|default:item.profile.user.username }}
+                                    <span class="block text-xs font-normal text-gray-400">@{{ item.profile.user.username }}</span>
+                                </td>
+                                <td class="p-4">
+                                    <span class="px-2.5 py-1 text-xs font-bold rounded bg-slate-100 text-slate-800 border border-gray-200">
+                                        {{ item.profile.current_class|default:"Unassigned" }}
+                                    </span>
+                                </td>
+                                <td class="p-4">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        {% for subj in item.subjects %}
+                                            <span class="px-2.5 py-1 text-xs rounded bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                                <strong>{{ subj.name }}</strong> — 
+                                                <span class="text-gray-600">
+                                                    {% if subj.teacher %}{{ subj.teacher.user.get_full_name|default:subj.teacher.user.username }}{% else %}No Teacher{% endif %}
+                                                </span>
+                                            </span>
+                                        {% empty %}
+                                            <span class="text-xs text-gray-400 italic">No subjects linked to this class yet</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="p-8 text-center text-gray-400 italic">No students found matching this filter.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- SELECT ALL CHECKBOX SCRIPT -->
+<script>
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.student-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+</script>
+{% endblock %}

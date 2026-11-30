@@ -15,6 +15,268 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from users.models import User, TeacherProfile, StudentProfile
 from academic.models import Classroom, Subject, Attendance
+from django.contrib.auth import logout
+
+from django.contrib import messages
+from users.models import TeacherProfile, User
+from academic.models import Subject
+
+
+from academic.models import Announcement
+
+from users.models import StudentProfile
+from academic.models import Classroom, Enrollment, Subject
+
+@login_required
+def admin_students(request):
+    """Displays all students with class filters, subjects/teachers, and bulk class promotion."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    # Handle Bulk Class / Grade Promotion
+    if request.method == 'POST':
+        selected_ids = request.POST.getlist('student_ids')
+        target_class_id = request.POST.get('target_classroom')
+
+        if selected_ids and target_class_id:
+            target_classroom = get_object_or_404(Classroom, id=target_class_id)
+            students_to_update = StudentProfile.objects.filter(user_id__in=selected_ids)
+
+            for student in students_to_update:
+                student.current_class = target_classroom.name
+                student.save()
+
+                # Deactivate old active enrollments and create/activate the new class enrollment
+                Enrollment.objects.filter(student=student, is_active=True).update(is_active=False)
+                Enrollment.objects.update_or_create(
+                    student=student,
+                    classroom=target_classroom,
+                    defaults={'is_active': True}
+                )
+
+            messages.success(request, f"Successfully moved {students_to_update.count()} student(s) to {target_classroom.name}.")
+            return redirect('admin_students')
+        else:
+            messages.error(request, "Please select at least one student and a target classroom.")
+
+    # Filter students by Grade / Class query parameter
+    class_filter = request.GET.get('class_filter', '')
+    students = StudentProfile.objects.select_related('user').all().order_by('roll_number')
+
+    if class_filter:
+        students = students.filter(current_class__icontains=class_filter)
+
+    # Map each classroom name to its subjects and assigned teachers for fast lookup
+    classrooms = Classroom.objects.prefetch_related('subjects__teacher__user').all()
+    class_subjects_map = {c.name: list(c.subjects.all()) for c in classrooms}
+
+    # Attach matching subjects and teachers directly onto each student object
+    student_list = []
+    for s in students:
+        student_list.append({
+            'profile': s,
+            'subjects': class_subjects_map.get(s.current_class, [])
+        })
+
+    return render(request, 'dashboards/admin_students.html', {
+        'student_list': student_list,
+        'classrooms': classrooms,
+        'class_filter': class_filter,
+    })
+
+
+@login_required
+def admin_announcements(request):
+    """Dedicated sub-page for administrators to view and manage all school announcements."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    announcements = Announcement.objects.select_related('author', 'target_classroom').order_by('-date_posted')
+    return render(request, 'dashboards/admin_announcements.html', {'announcements': announcements})
+
+
+@login_required
+def admin_delete_announcement(request, announcement_id):
+    """Deletes an announcement from the noticeboard."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    notice = get_object_or_404(Announcement, id=announcement_id)
+    if request.method == 'POST':
+        notice.delete()
+        messages.success(request, "Announcement deleted successfully.")
+    return redirect('admin_announcements')
+
+
+@login_required
+def admin_teachers(request):
+    """Dedicated sub-page to view and manage all school teachers."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    teachers = TeacherProfile.objects.select_related('user').prefetch_related('assigned_subjects__classroom').all()
+    return render(request, 'dashboards/admin_teachers.html', {'teachers': teachers})
+
+
+@login_required
+def admin_edit_teacher(request, user_id):
+    """Allows administrators to update a teacher's details and employee ID."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    teacher = get_object_or_404(TeacherProfile, user_id=user_id)
+
+    if request.method == 'POST':
+        teacher.user.first_name = request.POST.get('first_name', '')
+        teacher.user.last_name = request.POST.get('last_name', '')
+        teacher.user.email = request.POST.get('email', '')
+        teacher.user.is_active = request.POST.get('is_active') == 'on'
+        teacher.user.save()
+
+        teacher.employee_id = request.POST.get('employee_id', teacher.employee_id)
+        teacher.save()
+
+        messages.success(request, f"Updated profile for {teacher.user.get_full_name() or teacher.user.username}.")
+        return redirect('admin_teachers')
+
+    return render(request, 'dashboards/admin_edit_teacher.html', {'teacher': teacher})
+
+
+@login_required
+def admin_delete_teacher(request, user_id):
+    """Removes a teacher account from the system."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+
+    teacher_user = get_object_or_404(User, id=user_id, role='teacher')
+    if request.method == 'POST':
+        name = teacher_user.get_full_name() or teacher_user.username
+        teacher_user.delete()
+        messages.success(request, f"Teacher {name} has been removed.")
+    return redirect('admin_teachers')
+
+
+
+# ─── SEPARATED ADMIN PAGES ───
+
+@login_required
+def admin_enrollment(request):
+    """Dedicated sub-page for enrollment and school setup shortcuts."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+    return render(request, 'dashboards/admin_enrollment.html')
+
+
+@login_required
+def admin_finance(request):
+    """Dedicated page for managing fee structures, batch billing, and invoices."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+    all_invoices = Invoice.objects.select_related('student__user', 'term').order_by('-due_date')
+    return render(request, 'dashboards/admin_finance.html', {'all_invoices': all_invoices})
+
+
+@login_required
+def admin_reports(request):
+    """Dedicated page for live attendance logs and CSV spreadsheet exports."""
+    if request.user.role != 'admin' and not request.user.is_superuser:
+        return redirect('dashboard_home')
+    recent_attendance = Attendance.objects.select_related('student__user', 'subject').order_by('-date')[:20]
+    return render(request, 'dashboards/admin_reports.html', {'recent_attendance': recent_attendance})
+
+
+# ─── SEPARATED STUDENT PAGES ───
+
+from academic.models import AcademicTerm, Grade, Invoice
+
+@login_required
+def student_grades(request):
+    """Displays student results filtered by Year and Term, locked until term fees are fully paid."""
+    if request.user.role != 'student':
+        return redirect('dashboard_home')
+
+    student_profile = get_object_or_404(StudentProfile, user=request.user)
+    terms = AcademicTerm.objects.all().order_by('-year', 'name')
+    years = sorted(list(set(t.year for t in terms)), reverse=True)
+
+    # Read Year and Term filters from URL parameters
+    selected_year = request.GET.get('year')
+    selected_term_id = request.GET.get('term_id')
+
+    if selected_term_id:
+        selected_term = AcademicTerm.objects.filter(id=selected_term_id).first()
+    elif selected_year:
+        selected_term = AcademicTerm.objects.filter(year=selected_year).order_by('name').first()
+    else:
+        selected_term = AcademicTerm.objects.filter(is_active=True).first() or terms.first()
+
+    # Check if fees for the selected term are fully paid
+    fees_cleared = True
+    outstanding_balance = 0
+
+    if selected_term:
+        term_invoices = Invoice.objects.filter(student=student_profile, term=selected_term)
+        unpaid_invoices = term_invoices.exclude(status='Paid')
+        if unpaid_invoices.exists():
+            fees_cleared = False
+            outstanding_balance = sum(inv.balance_outstanding for inv in unpaid_invoices)
+
+        # Only fetch grades if fees are cleared
+        if fees_cleared:
+            grades = Grade.objects.filter(
+                student=student_profile,
+                assessment__term=selected_term
+            ).select_related('assessment__subject', 'assessment__term').order_by('assessment__subject__name', 'assessment__date_issued')
+        else:
+            grades = Grade.objects.none()
+    else:
+        grades = Grade.objects.none()
+
+    return render(request, 'dashboards/student_grades.html', {
+        'student_profile': student_profile,
+        'terms': terms,
+        'years': years,
+        'selected_year': int(selected_year) if selected_year else (selected_term.year if selected_term else None),
+        'selected_term': selected_term,
+        'grades': grades,
+        'fees_cleared': fees_cleared,
+        'outstanding_balance': outstanding_balance,
+    })
+
+
+
+@login_required
+def student_fees(request):
+    """Dedicated page for student tuition invoices and balances."""
+    if request.user.role != 'student':
+        return redirect('dashboard_home')
+    student_profile = get_object_or_404(StudentProfile, user=request.user)
+    invoices = Invoice.objects.filter(student=student_profile).order_by('-due_date')
+    return render(request, 'dashboards/student_fees.html', {'invoices': invoices, 'student_profile': student_profile})
+
+
+# ─── SEPARATED TEACHER PAGES ───
+
+@login_required
+def teacher_notices(request):
+    """Dedicated page for teachers to read and post classroom notices."""
+    if request.user.role != 'teacher':
+        return redirect('dashboard_home')
+    teacher_profile = get_object_or_404(TeacherProfile, user=request.user)
+    my_subjects = Subject.objects.filter(teacher=teacher_profile)
+    from django.db import models
+    announcements = Announcement.objects.filter(
+        models.Q(target_classroom__in=[s.classroom for s in my_subjects]) |
+        models.Q(target_classroom__isnull=True)
+    ).distinct().order_by('-date_posted')
+    return render(request, 'dashboards/teacher_notices.html', {'subjects': my_subjects, 'announcements': announcements})
+
+
+def custom_logout_view(request):
+    """Logs out the active user session and redirects instantly to the login screen."""
+    logout(request)
+    return redirect('login')
+
 
 
 class CustomLoginView(auth_views.LoginView):

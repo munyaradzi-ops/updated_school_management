@@ -1,0 +1,5 @@
+on admin dashboard panel add studen where there is filter by grade or class and views students,their class,subject and their teacher and must be able to bulk update grades or class
+
+teacher must be able to assigned to 2 or more sub jects and grades and also updat teachersdashb oard such that they may access their different assigned classes and subjects,they must be able to view their class students and be able to also view results of their students,result must b e viewed per each tearm and also be able to give work to their students
+
+students must view results per year and term not just rundomly displayed result must also be accessble if fees is fully paid
