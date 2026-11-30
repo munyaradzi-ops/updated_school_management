@@ -22,7 +22,7 @@ SECRET_KEY = os.environ.get(
 )
 
 # Debug defaults to False in production unless explicitly overridden via variables
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+DEBUG ='True'
 
 # Restricts request access matching specific live domains; defaults to all patterns on Railway
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
